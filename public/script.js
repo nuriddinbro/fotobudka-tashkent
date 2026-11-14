@@ -963,6 +963,8 @@ const FRAME_THEMES = [
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
+        // не ждать бесконечно: через 25 сек покажем кнопку "Написать в Telegram"
+        signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(25000) : undefined,
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) throw new Error(data.error || 'HTTP ' + res.status);
