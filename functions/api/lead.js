@@ -156,19 +156,25 @@ export async function onRequestPost({ request, env }) {
   // В TELEGRAM_CHAT_ID можно вписать несколько получателей через запятую:
   // например "123456789, 987654321, -1001234567890" - заявка придет каждому.
   const chatIds = chatId.split(/[\s,;]+/).filter(Boolean).slice(0, 10);
+  // Ждем Telegram не дольше 10 секунд: если он молчит, посетитель сразу увидит кнопку "Написать в Telegram",
+  // а не бесконечное "Отправляем..."
+  const TG_TIMEOUT_MS = 10000;
   const results = await Promise.all(chatIds.map(async (id) => {
     try {
       const tg = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ chat_id: id, text, parse_mode: 'HTML', disable_web_page_preview: true }),
+        signal: AbortSignal.timeout(TG_TIMEOUT_MS),
       });
       const data = await tg.json().catch(() => ({}));
       if (tg.ok && data.ok) return null;
       // Описание ошибки от Telegram (например "chat not found") - без токена, его можно показывать
       return clean(data.description || `HTTP ${tg.status}`, 150);
     } catch (err) {
-      return 'нет связи с Telegram';
+      const name = err && err.name;
+      if (name === 'TimeoutError' || name === 'AbortError') return `Telegram не ответил за ${TG_TIMEOUT_MS / 1000} сек`;
+      return clean(`нет связи с Telegram (${name || 'ошибка'}: ${err && err.message ? err.message : ''})`, 150);
     }
   }));
   const failed = results.map((r, i) => (r ? `получатель ${i + 1}: ${r}` : null)).filter(Boolean);
