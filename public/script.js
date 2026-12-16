@@ -13,9 +13,9 @@ const INSTAGRAM_URL = 'https://www.instagram.com/fotobudka_tashkent';
 /* Ссылка на Telegram */
 const TELEGRAM_URL = 'https://t.me/A7i77';
 
-/* Цена: базовая сумма + цена за каждый час (в сумах) */
-const PRICE_BASE = 400000;
-const PRICE_PER_HOUR = 600000;
+/* Цена аренды по часам (в сумах): часы: цена */
+const PRICES = { 2: 1800000, 3: 2400000, 4: 3000000, 5: 3600000, 6: 4200000, 7: 4900000, 8: 5700000 };
+/* Другие часы (меньше 2 или больше 8) потребуют правки ползунка #hours в index.html */
 /* Брендирование корпуса будки - разово к заказу (логотип на фото - бесплатно, бонус) */
 const BODY_BRANDING_PRICE = 1200000;
 
@@ -82,7 +82,7 @@ const FRAME_THEMES = [
 
   /* ---------- Помощники ---------- */
   const formatNumber = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  const priceFor = (h) => PRICE_BASE + PRICE_PER_HOUR * h;
+  const priceFor = (h) => PRICES[h];
   const totalFor = (h) => priceFor(h) + (state.bodyBranding ? BODY_BRANDING_PRICE : 0);
   /* Плавно "докручивает" число в элементе от старого значения к новому */
   function animateNumber(el, to, ms = 500) {
