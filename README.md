@@ -16,7 +16,9 @@
 | `public/bg.js`, `bggrid.js` | Фон: сетка с искрами (по умолчанию). `bg3d.js` - запасной фон из кубиков (адрес `?bg=cubes`, вернуть - `?bg=grid`) |
 | `public/img/` | Сжатые фото (делаются автоматически, руками не править) |
 | `originals/` | Исходные фото в хорошем качестве |
-| `functions/api/lead.js` | Отправка заявок в Telegram |
+| `functions/api/lead.js` | Отправка заявок в Telegram (с сайта и из бота; заявки из бота проверяются по подписи Telegram) |
+| `public/tg/` | Форма заявки внутри Telegram-бота (Mini App). Цены для бота - `public/tg/prices.mjs` |
+| `server/` | Свой сервер (папка хранится только у владельца, не в GitHub): `lead-server.mjs` (заявки + ответы бота из `tg-bot.mjs`), nginx, `set-telegram.sh` (токен), `tg-setup.sh` (кнопка и /start в боте) |
 | `tools/build_images.py` | Сжимает фото из `originals/` в `public/img/` |
 | `tools/dev_server.py` | Простой просмотр сайта на своем компьютере |
 
@@ -34,6 +36,7 @@ const PRICES = { 2: 1800000, 3: 2400000, 4: 3000000, 5: 3600000, 6: 4200000, 7: 
 
 ```
 Брендирование корпуса: `const BODY_BRANDING_PRICE = 1200000;` (логотип на фото - бесплатно, бонус). Если меняете - поправьте и тексты «1 200 000» в `public/index.html` и строку в `functions/api/lead.js`.
+Те же цены - в `public/tg/prices.mjs` (форма и приветствие в Telegram-боте; на сервер копия кладется в `/opt/fotobudka/prices.mjs`).
 Также поправьте в `public/index.html` фразу «Каждый следующий час - от 600 000 сум», цену «от 1 800 000» (описания, картинка og-image.jpg) и стартовые числа «3 000 000» (то, что видно до загрузки скрипта).
 
 ### Ссылку на Instagram

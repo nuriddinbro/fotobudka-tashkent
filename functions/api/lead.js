@@ -46,6 +46,44 @@ function hoursWord(n) {
   return 'часов';
 }
 
+/* Токен бота: достаем сам токен (цифры:буквы), даже если вместе с ним вставили лишний текст,
+   слово "bot", кавычки или целое сообщение от @BotFather */
+export function botToken(env) {
+  const raw = String(env.TELEGRAM_BOT_TOKEN || '');
+  const m = raw.match(/\d{6,}:[A-Za-z0-9_-]{30,}/);
+  if (raw.trim() && !m) console.error('TELEGRAM_BOT_TOKEN не похож на токен бота (ожидается вид 123456789:AAH...)');
+  return m ? m[0] : '';
+}
+
+/* Проверка, что заявка пришла из мини-приложения нашего бота (initData подписан токеном бота).
+   Алгоритм из документации Telegram: core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app
+   Возвращает данные пользователя Telegram или null, если подпись не сходится или данные старше суток. */
+const INIT_DATA_MAX_AGE_S = 24 * 60 * 60;
+async function hmac(key, data) {
+  const k = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', k, typeof data === 'string' ? new TextEncoder().encode(data) : data));
+}
+export async function checkInitData(initData, token) {
+  if (!initData || !token || String(initData).length > 4096) return null;
+  const params = new URLSearchParams(String(initData));
+  const hash = params.get('hash');
+  if (!hash || !/^[0-9a-f]{64}$/.test(hash)) return null;
+  params.delete('hash');
+  const check = [...params.entries()].map(([k, v]) => `${k}=${v}`).sort().join('\n');
+  const secret = await hmac(new TextEncoder().encode('WebAppData'), token);
+  const sign = [...await hmac(secret, check)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  // сравнение без утечки по времени
+  let diff = sign.length ^ hash.length;
+  for (let i = 0; i < sign.length; i++) diff |= sign.charCodeAt(i) ^ hash.charCodeAt(i);
+  if (diff) return null;
+  const age = Date.now() / 1000 - Number(params.get('auth_date'));
+  if (!(age < INIT_DATA_MAX_AGE_S)) return null;
+  try {
+    const user = JSON.parse(params.get('user') || 'null');
+    return user && Number.isSafeInteger(user.id) ? user : null;
+  } catch { return null; }
+}
+
 function isLocal(url) {
   const h = new URL(url).hostname;
   return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || h.endsWith('.localhost');
@@ -119,8 +157,27 @@ export async function onRequestPost({ request, env }) {
   let page = clean(body.page, 300);
   if (!/^https?:\/\//i.test(page)) page = '';
 
+  const token = botToken(env);
+  const chatId = String(env.TELEGRAM_CHAT_ID || '').trim();
+
+  // Заявка из мини-приложения в Telegram-боте: проверяем подпись Telegram и узнаем, кто написал
+  let tgUser = null;
+  if (body.initData) {
+    tgUser = await checkInitData(body.initData, token);
+    if (!tgUser && !(isLocal(request.url) && !token)) {
+      return json({ ok: false, error: 'Не удалось проверить Telegram. Закройте и снова откройте форму в боте' }, 403);
+    }
+  }
+  let tgLine = '';
+  if (tgUser) {
+    const tgName = clean([tgUser.first_name, tgUser.last_name].filter(Boolean).join(' '), 60) || 'профиль';
+    const uname = /^[A-Za-z0-9_]{4,32}$/.test(String(tgUser.username || '')) ? tgUser.username : '';
+    tgLine = `Telegram: <a href="tg://user?id=${tgUser.id}">${esc(tgName)}</a>${uname ? ` (@${uname})` : ''}`;
+  }
+
   const lines = [
-    `📸 <b>Новая заявка с сайта ${esc(SITE_NAME)}</b>`,
+    tgUser ? '📸 <b>Новая заявка из Telegram-бота</b>' : `📸 <b>Новая заявка с сайта ${esc(SITE_NAME)}</b>`,
+    `Источник: ${tgUser ? 'Telegram-бот' : 'сайт'}`,
     `Имя: ${esc(name)}`,
     `Телефон: ${esc(phone)}`,
     `Дата: ${date ? esc(date) : 'не указана'}`,
@@ -131,16 +188,9 @@ export async function onRequestPost({ request, env }) {
   if (brand || color) lines.push(`Бренд: ${esc(brand || '-')}${color ? ` / цвет ${esc(color)}` : ''}`);
   if (tag) lines.push(`Хэштег: ${esc(tag)}`);
   if (wishes) lines.push(`Пожелания: ${esc(wishes)}`);
-  if (page) lines.push(`Страница: ${esc(page)}`);
+  if (tgLine) lines.push(tgLine);
+  if (page && !tgUser) lines.push(`Страница: ${esc(page)}`);
   const text = lines.join('\n');
-
-  // Достаем сам токен (цифры:буквы), даже если вместе с ним вставили лишний текст,
-  // слово "bot", кавычки или целое сообщение от @BotFather
-  const rawToken = String(env.TELEGRAM_BOT_TOKEN || '');
-  const tokenMatch = rawToken.match(/\d{6,}:[A-Za-z0-9_-]{30,}/);
-  const token = tokenMatch ? tokenMatch[0] : '';
-  if (rawToken.trim() && !token) console.error('TELEGRAM_BOT_TOKEN не похож на токен бота (ожидается вид 123456789:AAH...)');
-  const chatId = String(env.TELEGRAM_CHAT_ID || '').trim();
 
   if (!token || !chatId) {
     if (isLocal(request.url)) {
@@ -182,6 +232,16 @@ export async function onRequestPost({ request, env }) {
   // Успех, если заявка дошла хотя бы до одного получателя
   if (failed.length === chatIds.length) {
     return json({ ok: false, error: 'Не удалось отправить в Telegram', detail: failed.join('; ') }, 502);
+  }
+  // Клиенту из бота - короткое подтверждение в чат с ботом (если не дошло - не страшно, заявка уже у нас)
+  if (tgUser) {
+    const reply = `Спасибо, ${esc(name)}! Заявка принята ✅\n${esc(timeText)}${date ? `, ${esc(date)}` : ''}\n\nМы скоро свяжемся с вами. Если удобнее - напишите менеджеру: @A7i77`;
+    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: tgUser.id, text: reply, parse_mode: 'HTML' }),
+      signal: AbortSignal.timeout(5000),
+    }).catch(() => {});
   }
   return failed.length ? json({ ok: true, warnings: failed }) : json({ ok: true });
 }

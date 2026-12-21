@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>Заявка на фотобудку | Fotobudka Tashkent</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<!-- Официальный скрипт мини-приложений Telegram: core.telegram.org/bots/webapps -->
+<script src="https://telegram.org/js/telegram-web-app.js?59"></script>
+<link rel="stylesheet" href="tg.css?v=1">
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <p class="logo"><i class="logo__dot" aria-hidden="true"></i>Fotobudka Tashkent</p>
+    <h1>Заявка на фотобудку</h1>
+    <p class="lead">Заполните форму - заявка сразу придет нам. Подскажем свободную будку на вашу дату.</p>
+  </header>
+
+  <form id="form" class="form" novalidate>
+    <section class="card">
+      <label class="field">
+        <span class="field__label">Имя</span>
+        <input id="name" class="input" type="text" maxlength="60" placeholder="Как к вам обращаться" autocomplete="name" required>
+        <span class="field__error" id="name-error" hidden>Напишите, как к вам обращаться</span>
+      </label>
+      <div class="field">
+        <label class="field__label" for="phone">Телефон</label>
+        <div class="phone">
+          <input id="phone" class="input" type="tel" inputmode="tel" placeholder="+998 XX XXX XX XX" autocomplete="tel" required>
+          <button type="button" class="btn-soft" id="share-phone" hidden>Из Telegram</button>
+        </div>
+        <span class="field__error" id="phone-error" hidden>Номер в формате +998 XX XXX XX XX</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <label class="field">
+          <span class="field__label">Дата события</span>
+          <input id="date" class="input" type="date">
+        </label>
+        <label class="field">
+          <span class="field__label">Начало <em>(необяз.)</em></span>
+          <select id="time" class="input select"><option value="">Не важно</option></select>
+        </label>
+      </div>
+      <label class="field">
+        <span class="field__label">Событие</span>
+        <select id="event" class="input select">
+          <option>Свадьба</option>
+          <option>День рождения</option>
+          <option>Корпоратив</option>
+          <option>Выпускной</option>
+          <option>Промо-мероприятие</option>
+          <option>Другое</option>
+        </select>
+      </label>
+      <label class="field">
+        <span class="field__label">Время аренды</span>
+        <select id="hours" class="input select"></select>
+      </label>
+    </section>
+
+    <section class="card">
+      <label class="field">
+        <span class="field__label">Брендирование</span>
+        <select id="branding" class="input select">
+          <option value="Только рамка" selected>Логотип на фото (бонус)</option>
+          <option value="Корпус и рамка">Корпус + 1 200 000 сум</option>
+          <option value="Без брендирования">Без брендирования</option>
+        </select>
+      </label>
+      <div class="row" id="brand-row">
+        <label class="field">
+          <span class="field__label">Бренд <em>(необяз.)</em></span>
+          <input id="brand" class="input" type="text" maxlength="18" placeholder="Название" autocomplete="organization">
+        </label>
+        <label class="field">
+          <span class="field__label">Хэштег <em>(необяз.)</em></span>
+          <input id="tag" class="input" type="text" maxlength="22" placeholder="#вашхэштег" autocomplete="off">
+        </label>
+      </div>
+      <label class="field">
+        <span class="field__label">Пожелания <em>(необязательно)</em></span>
+        <textarea id="wishes" class="input textarea" rows="3" maxlength="500" placeholder="Место, количество гостей, идеи для рамки..."></textarea>
+      </label>
+    </section>
+
+    <!-- Ловушка для спам-ботов: человек это поле не видит -->
+    <input id="website" class="hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+    <div class="total" aria-live="polite">
+      <span>Итого</span>
+      <strong id="total">4 часа - 3 000 000 сум</strong>
+    </div>
+    <p class="note" id="total-note">Логотип на каждом фото - бесплатно</p>
+
+    <div class="error" id="error" role="alert" hidden>
+      <p id="error-text">Не удалось отправить.</p>
+      <a href="https://t.me/A7i77" id="error-link" class="btn-soft">Написать менеджеру</a>
+    </div>
+
+    <!-- Обычная кнопка - только если страница открыта не в Telegram (в Telegram - большая кнопка внизу) -->
+    <button type="submit" class="btn" id="submit">Отправить заявку</button>
+  </form>
+
+  <section class="done" id="done" hidden>
+    <div class="done__icon" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div>
+    <h2 tabindex="-1" id="done-title">Заявка отправлена</h2>
+    <p>Спасибо, <span id="done-name">друг</span>! Мы скоро с вами свяжемся.</p>
+  </section>
+
+  <footer class="foot">
+    <a href="https://fotobudkatashkent.uz/" id="site-link">fotobudkatashkent.uz</a>
+    <span class="foot__by"><i class="foot__cat" aria-hidden="true"></i>by West</span>
+  </footer>
+</main>
+<script type="module" src="tg.js?v=1"></script>
+</body>
+</html>
