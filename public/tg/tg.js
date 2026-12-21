@@ -19,16 +19,26 @@ if (inTg) {
   document.documentElement.classList.add('in-tg');
   tg.ready();
   tg.expand();
-  try { tg.setHeaderColor('secondary_bg_color'); tg.setBackgroundColor('secondary_bg_color'); } catch (e) { /* старый Telegram */ }
   const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
   if (u && !f.name.value) f.name.value = [u.first_name, u.last_name].filter(Boolean).join(' ').slice(0, 60);
   // ссылки открываем внутри Telegram
   $('#error-link').addEventListener('click', (e) => { e.preventDefault(); tg.openTelegramLink(`https://t.me/${MANAGER}`); });
   $('#site-link').addEventListener('click', (e) => { e.preventDefault(); tg.openLink('https://fotobudkatashkent.uz/'); });
 }
+// Цвета сайта: светлая или темная тема - как у клиента в Telegram.
+// Шапку, фон и большую кнопку Telegram тоже красим в цвета сайта.
 const isDark = () => (inTg ? tg.colorScheme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
-document.documentElement.classList.toggle('dark', isDark());
-if (inTg) tg.onEvent('themeChanged', () => document.documentElement.classList.toggle('dark', isDark()));
+function applyTheme() {
+  const dark = isDark();
+  document.documentElement.classList.toggle('dark', dark);
+  if (!inTg) return;
+  const bg = dark ? '#111113' : '#F1F0ED';
+  try { tg.setHeaderColor(bg); tg.setBackgroundColor(bg); } catch (e) { /* старый Telegram */ }
+  try { if (tg.isVersionAtLeast('7.10')) tg.setBottomBarColor(bg); } catch (e) { /* старый Telegram */ }
+  tg.MainButton.setParams(dark ? { color: '#F2F2F3', text_color: '#111113' } : { color: '#1B1B1F', text_color: '#F4F4F5' });
+}
+applyTheme();
+if (inTg) tg.onEvent('themeChanged', applyTheme);
 const haptic = (type) => { try { tg.HapticFeedback.notificationOccurred(type); } catch (e) { /* нет вибро */ } };
 const tick = () => { try { tg.HapticFeedback.selectionChanged(); } catch (e) { /* нет вибро */ } };
 
