@@ -6,11 +6,12 @@ import { PRICES, BODY_BRANDING_PRICE, MANAGER, formatNumber, hoursWord } from '.
 const tg = window.Telegram && window.Telegram.WebApp;
 const inTg = !!(tg && tg.initData);
 const $ = (s) => document.querySelector(s);
+const pick = (name) => (document.querySelector(`input[name="${name}"]:checked`) || {}).value || '';
 const startedAt = Date.now();
 
 const f = {
-  name: $('#name'), phone: $('#phone'), date: $('#date'), time: $('#time'), event: $('#event'),
-  hours: $('#hours'), branding: $('#branding'), brand: $('#brand'), tag: $('#tag'), wishes: $('#wishes'), website: $('#website'),
+  name: $('#name'), phone: $('#phone'), date: $('#date'), time: $('#time'),
+  brand: $('#brand'), tag: $('#tag'), wishes: $('#wishes'), website: $('#website'),
 };
 
 /* ---------- Telegram: тема, большая кнопка внизу, имя из профиля ---------- */
@@ -25,14 +26,19 @@ if (inTg) {
   $('#error-link').addEventListener('click', (e) => { e.preventDefault(); tg.openTelegramLink(`https://t.me/${MANAGER}`); });
   $('#site-link').addEventListener('click', (e) => { e.preventDefault(); tg.openLink('https://fotobudkatashkent.uz/'); });
 }
+const isDark = () => (inTg ? tg.colorScheme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+document.documentElement.classList.toggle('dark', isDark());
+if (inTg) tg.onEvent('themeChanged', () => document.documentElement.classList.toggle('dark', isDark()));
 const haptic = (type) => { try { tg.HapticFeedback.notificationOccurred(type); } catch (e) { /* нет вибро */ } };
+const tick = () => { try { tg.HapticFeedback.selectionChanged(); } catch (e) { /* нет вибро */ } };
 
-/* ---------- Списки: часы с ценой и время начала ---------- */
+/* ---------- Часы кнопками и время начала ---------- */
+const hoursBox = $('#hours');
 for (const h of Object.keys(PRICES).map(Number)) {
-  const o = new Option(`${h} ${hoursWord(h)} - ${formatNumber(PRICES[h])} сум`, String(h));
-  f.hours.add(o);
+  hoursBox.insertAdjacentHTML('beforeend',
+    `<label class="hour" aria-label="${h} ${hoursWord(h)}"><input type="radio" name="hours" value="${h}"${h === 4 ? ' checked' : ''}>` +
+    `<span>${h}<small>ч</small></span></label>`);
 }
-f.hours.value = '4';
 for (let m = 8 * 60; m <= 23 * 60 + 30; m += 30) {
   const t = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   f.time.add(new Option(t, t));
@@ -40,20 +46,36 @@ for (let m = 8 * 60; m <= 23 * 60 + 30; m += 30) {
 const today = new Date();
 f.date.min = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
-/* ---------- Итог ---------- */
-const total = () => PRICES[Number(f.hours.value)] + (f.branding.value === 'Корпус и рамка' ? BODY_BRANDING_PRICE : 0);
-function updateTotal() {
-  const h = Number(f.hours.value);
-  const body = f.branding.value === 'Корпус и рамка';
-  $('#total').textContent = `${h} ${hoursWord(h)}${body ? ' + корпус' : ''} - ${formatNumber(total())} сум`;
-  $('#total-note').textContent = f.branding.value === 'Без брендирования'
-    ? 'Без брендирования'
-    : body ? 'Корпус в цветах вашего бренда + логотип на каждом фото' : 'Логотип на каждом фото - бесплатно';
-  $('#brand-row').hidden = f.branding.value === 'Без брендирования';
-  if (inTg) tg.MainButton.setText(`Отправить · ${formatNumber(total())} сум`);
+/* ---------- Итог: число плавно "докручивается" до новой суммы ---------- */
+const total = () => PRICES[Number(pick('hours'))] + (pick('branding') === 'Корпус и рамка' ? BODY_BRANDING_PRICE : 0);
+let shown = 0, anim = 0;
+function rollTo(target) {
+  cancelAnimationFrame(anim);
+  const from = shown, t0 = performance.now(), dur = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450;
+  const step = (now) => {
+    const k = dur ? Math.min(1, (now - t0) / dur) : 1;
+    shown = Math.round(from + (target - from) * (1 - Math.pow(1 - k, 3)));
+    $('#total').textContent = formatNumber(Math.round(shown / 1000) * 1000);
+    if (k < 1) anim = requestAnimationFrame(step); else { shown = target; $('#total').textContent = formatNumber(target); }
+  };
+  anim = requestAnimationFrame(step);
 }
-f.hours.addEventListener('change', updateTotal);
-f.branding.addEventListener('change', updateTotal);
+const BRAND_HINT = {
+  'Только рамка': 'Ваш логотип на каждой фотополоске - в подарок',
+  'Корпус и рамка': 'Корпус будки в цветах вашего бренда + логотип на каждом фото',
+  'Без брендирования': 'Обычная будка, без логотипа на фото',
+};
+function updateTotal() {
+  const h = Number(pick('hours'));
+  const br = pick('branding');
+  $('#total-what').textContent = `${h} ${hoursWord(h)}${br === 'Корпус и рамка' ? ' + корпус в бренде' : ''}`;
+  $('#brand-hint').textContent = BRAND_HINT[br];
+  $('#brand-row').hidden = br === 'Без брендирования';
+  rollTo(total());
+  if (inTg) tg.MainButton.setText(`Отправить заявку · ${formatNumber(total())} сум`);
+}
+document.querySelectorAll('input[name="hours"], input[name="branding"]').forEach((el) => el.addEventListener('change', () => { tick(); updateTotal(); }));
+document.querySelectorAll('input[name="event"]').forEach((el) => el.addEventListener('change', tick));
 
 /* ---------- Телефон: маска +998 XX XXX XX XX и кнопка "Из Telegram" ---------- */
 function phoneDigits(value) {
@@ -106,8 +128,22 @@ function validate() {
   setError(f.name, !nameOk);
   setError(f.phone, !phoneOk);
   const bad = !nameOk ? f.name : !phoneOk ? f.phone : null;
-  if (bad) { bad.scrollIntoView({ block: 'center', behavior: 'smooth' }); bad.focus(); haptic('error'); }
+  if (bad) { bad.scrollIntoView({ block: 'center', behavior: 'smooth' }); bad.focus({ preventScroll: true }); haptic('error'); }
   return !bad;
+}
+
+/* ---------- Кошка на экране "Отправлено" (та же анимация LottieFiles, что в подвале сайта) ---------- */
+async function showCat() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  try {
+    const { DotLottie } = await import('https://cdn.jsdelivr.net/npm/@lottiefiles/dotlottie-web@0.80.0/+esm');
+    const cv = $('#done-cat');
+    const cat = new DotLottie({
+      canvas: cv, src: '/img/cats/cat-sleep.lottie', autoplay: true, loop: true,
+      layout: { fit: 'contain', align: [0.5, 1] }, renderConfig: { autoResize: true }, stateMachineId: 'StateMachine1',
+    });
+    cat.addEventListener('load', () => cv.classList.add('is-ready'));
+  } catch (e) { /* без кошки тоже работает */ }
 }
 
 let sending = false;
@@ -115,16 +151,18 @@ async function send() {
   if (sending) return;
   $('#error').hidden = true;
   if (!validate()) return;
-  const noBrand = f.branding.value === 'Без брендирования';
+  const branding = pick('branding');
+  const noBrand = branding === 'Без брендирования';
+  const hours = Number(pick('hours'));
   const payload = {
     name: f.name.value.trim(),
     phone: formatPhone(phoneDigits(f.phone.value)),
     date: f.date.value,
     time: f.time.value,
-    event: f.event.value,
-    hours: Number(f.hours.value),
+    event: pick('event'),
+    hours,
     price: total(),
-    branding: f.branding.value,
+    branding,
     wishes: f.wishes.value.trim(),
     brand: noBrand ? '' : f.brand.value.trim(),
     tag: noBrand ? '' : f.tag.value.trim(),
@@ -147,11 +185,14 @@ async function send() {
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.ok) throw new Error(data.error || 'HTTP ' + res.status);
     $('#done-name').textContent = payload.name;
+    $('#done-sum').textContent = `${hours} ${hoursWord(hours)} · ${formatNumber(payload.price)} сум`;
     $('#form').hidden = true;
+    document.querySelector('.intro').hidden = true;
     $('#done').hidden = false;
     window.scrollTo(0, 0);
-    $('#done-title').focus();
+    $('#done-title').focus({ preventScroll: true });
     haptic('success');
+    showCat();
     if (inTg) {
       tg.MainButton.hideProgress();
       tg.MainButton.setText('Закрыть');
@@ -176,4 +217,5 @@ if (inTg) {
   tg.MainButton.setParams({ is_visible: true, is_active: true });
   tg.MainButton.onClick(send);
 }
+shown = total();
 updateTotal();

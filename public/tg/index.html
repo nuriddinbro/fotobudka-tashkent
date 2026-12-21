@@ -9,18 +9,94 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <!-- Официальный скрипт мини-приложений Telegram: core.telegram.org/bots/webapps -->
 <script src="https://telegram.org/js/telegram-web-app.js?59"></script>
-<link rel="stylesheet" href="tg.css?v=1">
+<link rel="stylesheet" href="tg.css?v=2">
 </head>
 <body>
 <main class="app">
-  <header class="top">
+  <header class="hero">
+    <picture class="hero__pic">
+      <source srcset="/img/gallery/wedding-day-600.webp" type="image/webp">
+      <img src="/img/gallery/wedding-day-600.jpg" alt="Фотополоски со свадьбы" width="600" height="750">
+    </picture>
     <p class="logo"><i class="logo__dot" aria-hidden="true"></i>Fotobudka Tashkent</p>
-    <h1>Заявка на фотобудку</h1>
-    <p class="lead">Заполните форму - заявка сразу придет нам. Подскажем свободную будку на вашу дату.</p>
   </header>
+  <div class="intro">
+    <h1>Заявка на фотобудку</h1>
+    <p class="lead">Займет минуту. Мы свяжемся с вами и подскажем свободную будку на вашу дату.</p>
+  </div>
 
   <form id="form" class="form" novalidate>
-    <section class="card">
+    <!-- 1. Когда -->
+    <section class="card" aria-labelledby="s-when">
+      <h2 class="card__title" id="s-when"><span class="num">1</span>Когда</h2>
+      <div class="row">
+        <label class="field">
+          <span class="field__label">Дата события</span>
+          <input id="date" class="input" type="date">
+        </label>
+        <label class="field">
+          <span class="field__label">Начало</span>
+          <select id="time" class="input select"><option value="">Не важно</option></select>
+        </label>
+      </div>
+      <fieldset class="field">
+        <legend class="field__label">Сколько часов</legend>
+        <div class="hours" id="hours"></div>
+      </fieldset>
+    </section>
+
+    <!-- 2. Что за событие -->
+    <section class="card" aria-labelledby="s-what">
+      <h2 class="card__title" id="s-what"><span class="num">2</span>Событие</h2>
+      <div class="chips" id="event" role="radiogroup" aria-labelledby="s-what">
+        <label class="chip"><input type="radio" name="event" value="Свадьба" checked><span>Свадьба</span></label>
+        <label class="chip"><input type="radio" name="event" value="День рождения"><span>День рождения</span></label>
+        <label class="chip"><input type="radio" name="event" value="Корпоратив"><span>Корпоратив</span></label>
+        <label class="chip"><input type="radio" name="event" value="Выпускной"><span>Выпускной</span></label>
+        <label class="chip"><input type="radio" name="event" value="Промо-мероприятие"><span>Промо</span></label>
+        <label class="chip"><input type="radio" name="event" value="Другое"><span>Другое</span></label>
+      </div>
+    </section>
+
+    <!-- 3. Брендирование -->
+    <section class="card" aria-labelledby="s-brand">
+      <h2 class="card__title" id="s-brand"><span class="num">3</span>Брендирование</h2>
+      <div class="brands" role="radiogroup" aria-labelledby="s-brand">
+        <label class="bcard">
+          <input type="radio" name="branding" value="Только рамка" checked>
+          <span class="bcard__img"><picture><source srcset="/img/gallery/loreal-strips-600.webp" type="image/webp"><img src="/img/gallery/loreal-strips-600.jpg" alt="" loading="lazy" width="600" height="750"></picture></span>
+          <span class="bcard__name">Логотип на фото</span>
+          <span class="bcard__price bcard__price--free">Бесплатно</span>
+        </label>
+        <label class="bcard">
+          <input type="radio" name="branding" value="Корпус и рамка">
+          <span class="bcard__img bcard__img--booth"><picture><source srcset="/img/gallery/loreal-booth-600.webp" type="image/webp"><img src="/img/gallery/loreal-booth-600.jpg" alt="" loading="lazy" width="600" height="750"></picture></span>
+          <span class="bcard__name">Будка в цветах бренда</span>
+          <span class="bcard__price">+1 200 000</span>
+        </label>
+        <label class="bcard">
+          <input type="radio" name="branding" value="Без брендирования">
+          <span class="bcard__img bcard__img--booth"><picture><source srcset="/img/gallery/plain-booth-600.webp?v=2" type="image/webp"><img src="/img/gallery/plain-booth-600.jpg?v=2" alt="" loading="lazy" width="600" height="750"></picture></span>
+          <span class="bcard__name">Без брендирования</span>
+          <span class="bcard__price">Без доплаты</span>
+        </label>
+      </div>
+      <p class="hint" id="brand-hint">Ваш логотип на каждой фотополоске - в подарок</p>
+      <div class="row" id="brand-row">
+        <label class="field">
+          <span class="field__label">Бренд <em>(необяз.)</em></span>
+          <input id="brand" class="input" type="text" maxlength="18" placeholder="Название" autocomplete="organization">
+        </label>
+        <label class="field">
+          <span class="field__label">Хэштег <em>(необяз.)</em></span>
+          <input id="tag" class="input" type="text" maxlength="22" placeholder="#вашхэштег" autocomplete="off">
+        </label>
+      </div>
+    </section>
+
+    <!-- 4. Контакты -->
+    <section class="card" aria-labelledby="s-who">
+      <h2 class="card__title" id="s-who"><span class="num">4</span>Контакты</h2>
       <label class="field">
         <span class="field__label">Имя</span>
         <input id="name" class="input" type="text" maxlength="60" placeholder="Как к вам обращаться" autocomplete="name" required>
@@ -34,55 +110,6 @@
         </div>
         <span class="field__error" id="phone-error" hidden>Номер в формате +998 XX XXX XX XX</span>
       </div>
-    </section>
-
-    <section class="card">
-      <div class="row">
-        <label class="field">
-          <span class="field__label">Дата события</span>
-          <input id="date" class="input" type="date">
-        </label>
-        <label class="field">
-          <span class="field__label">Начало <em>(необяз.)</em></span>
-          <select id="time" class="input select"><option value="">Не важно</option></select>
-        </label>
-      </div>
-      <label class="field">
-        <span class="field__label">Событие</span>
-        <select id="event" class="input select">
-          <option>Свадьба</option>
-          <option>День рождения</option>
-          <option>Корпоратив</option>
-          <option>Выпускной</option>
-          <option>Промо-мероприятие</option>
-          <option>Другое</option>
-        </select>
-      </label>
-      <label class="field">
-        <span class="field__label">Время аренды</span>
-        <select id="hours" class="input select"></select>
-      </label>
-    </section>
-
-    <section class="card">
-      <label class="field">
-        <span class="field__label">Брендирование</span>
-        <select id="branding" class="input select">
-          <option value="Только рамка" selected>Логотип на фото (бонус)</option>
-          <option value="Корпус и рамка">Корпус + 1 200 000 сум</option>
-          <option value="Без брендирования">Без брендирования</option>
-        </select>
-      </label>
-      <div class="row" id="brand-row">
-        <label class="field">
-          <span class="field__label">Бренд <em>(необяз.)</em></span>
-          <input id="brand" class="input" type="text" maxlength="18" placeholder="Название" autocomplete="organization">
-        </label>
-        <label class="field">
-          <span class="field__label">Хэштег <em>(необяз.)</em></span>
-          <input id="tag" class="input" type="text" maxlength="22" placeholder="#вашхэштег" autocomplete="off">
-        </label>
-      </div>
       <label class="field">
         <span class="field__label">Пожелания <em>(необязательно)</em></span>
         <textarea id="wishes" class="input textarea" rows="3" maxlength="500" placeholder="Место, количество гостей, идеи для рамки..."></textarea>
@@ -93,10 +120,13 @@
     <input id="website" class="hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
 
     <div class="total" aria-live="polite">
-      <span>Итого</span>
-      <strong id="total">4 часа - 3 000 000 сум</strong>
+      <div>
+        <span class="total__label">Итого</span>
+        <span class="total__what" id="total-what">4 часа</span>
+      </div>
+      <strong class="total__sum"><span id="total">3 000 000</span> сум</strong>
     </div>
-    <p class="note" id="total-note">Логотип на каждом фото - бесплатно</p>
+    <p class="note">Печать без лимита, оператор, монтаж и цифровой архив фото уже в цене</p>
 
     <div class="error" id="error" role="alert" hidden>
       <p id="error-text">Не удалось отправить.</p>
@@ -108,9 +138,13 @@
   </form>
 
   <section class="done" id="done" hidden>
-    <div class="done__icon" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div>
-    <h2 tabindex="-1" id="done-title">Заявка отправлена</h2>
-    <p>Спасибо, <span id="done-name">друг</span>! Мы скоро с вами свяжемся.</p>
+    <div class="done__cat" aria-hidden="true"><canvas id="done-cat"></canvas></div>
+    <div class="done__card">
+      <div class="done__icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div>
+      <h2 tabindex="-1" id="done-title">Заявка отправлена</h2>
+      <p>Спасибо, <span id="done-name">друг</span>! Мы скоро с вами свяжемся.</p>
+      <p class="done__sum" id="done-sum"></p>
+    </div>
   </section>
 
   <footer class="foot">
@@ -118,6 +152,6 @@
     <span class="foot__by"><i class="foot__cat" aria-hidden="true"></i>by West</span>
   </footer>
 </main>
-<script type="module" src="tg.js?v=1"></script>
+<script type="module" src="tg.js?v=2"></script>
 </body>
 </html>
