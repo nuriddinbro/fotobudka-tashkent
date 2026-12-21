@@ -61,7 +61,7 @@ if (inTg) tg.onEvent('themeChanged', applyTheme);
     for (let i = 0; i < S.length; i++) {
       const o = S[i]; const p = (o.u + T * o.sp * .011) % 1, x = p * W * 1.15 - W * .08, f = Math.max(0, 1 - p);
       const cy = o.ly ? H * (.74 + .1 * Math.sin(p * 2.6 + 1 + T * .09)) : H * (.4 + .2 * Math.sin(p * 3.3 + T * .13)), band = H * (o.ly ? .2 : .26) * (.25 + .75 * f), y = cy + o.v * band;
-      const sc = o.sz * (.35 + .65 * f) * (W < 700 ? .7 : 1), al = Math.pow(f, 1.15) * (o.ly ? .45 : 1); if (al < .02) continue;
+      const sc = o.sz * (.35 + .65 * f) * (W < 700 ? .9 : 1), al = Math.pow(f, 1.15) * (o.ly ? .45 : 1); if (al < .02) continue;
       const r = o.rot + T * o.rs, c = Math.cos(r), n = Math.sin(r);
       g.beginPath();
       for (let j = 0; j < o.pts.length; j++) { const q = o.pts[j], px = x + (q[0] * c - q[1] * n) * sc, py = y + (q[0] * n + q[1] * c) * sc; j ? g.lineTo(px, py) : g.moveTo(px, py); }
