@@ -39,6 +39,53 @@ function applyTheme() {
 }
 applyTheme();
 if (inTg) tg.onEvent('themeChanged', applyTheme);
+
+// ---- Фон: поток стеклянных осколков, как на странице IT (по мотивам Aero Shards, reactbits.dev). Свой рисунок на canvas, без библиотек ----
+(function () {
+  const cv = document.createElement('canvas'); cv.className = 'shards'; cv.setAttribute('aria-hidden', 'true');
+  document.body.prepend(cv); const g = cv.getContext('2d');
+  let s = 11; const R = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const mk = (n, ly) => Array.from({ length: n }, () => {
+    const k = 3 + (R() * 2.4 | 0), pts = [];
+    for (let i = 0; i < k; i++) { const a = i / k * 6.283 + R() * .8, r = .4 + R() * .6; pts.push([Math.cos(a) * r * (1.5 + R() * 1.4), Math.sin(a) * r * .55]); }
+    return { u: R(), v: R() - .5, sz: (ly ? 9 : 15) + R() * (ly ? 13 : 26), sp: .55 + R() * .9, rot: R() * 6.283, rs: (R() - .5) * .5, pts, ly };
+  });
+  const S = mk(40, 1).concat(mk(56, 0)); // на телефоне осколков меньше, чем на странице IT
+  let W = 0, H = 0, dpr = 1, last = 0, raf = 0, T = 0;
+  const size = () => { dpr = Math.min(devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); };
+  function draw() {
+    if (!W) size();
+    const dk = document.documentElement.classList.contains('dark');
+    const fill = dk ? '206,206,220' : '139,124,244', edge = dk ? '243,239,46' : '109,93,240', edge2 = dk ? '255,255,255' : '246,150,100';
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    for (let i = 0; i < S.length; i++) {
+      const o = S[i]; const p = (o.u + T * o.sp * .011) % 1, x = p * W * 1.15 - W * .08, f = Math.max(0, 1 - p);
+      const cy = o.ly ? H * (.74 + .1 * Math.sin(p * 2.6 + 1 + T * .09)) : H * (.4 + .2 * Math.sin(p * 3.3 + T * .13)), band = H * (o.ly ? .2 : .26) * (.25 + .75 * f), y = cy + o.v * band;
+      const sc = o.sz * (.35 + .65 * f) * (W < 700 ? .7 : 1), al = Math.pow(f, 1.15) * (o.ly ? .45 : 1); if (al < .02) continue;
+      const r = o.rot + T * o.rs, c = Math.cos(r), n = Math.sin(r);
+      g.beginPath();
+      for (let j = 0; j < o.pts.length; j++) { const q = o.pts[j], px = x + (q[0] * c - q[1] * n) * sc, py = y + (q[0] * n + q[1] * c) * sc; j ? g.lineTo(px, py) : g.moveTo(px, py); }
+      g.closePath(); g.fillStyle = `rgba(${fill},${(al * (dk ? .15 : .2)).toFixed(3)})`; g.fill();
+      if (!o.ly) {
+        g.strokeStyle = `rgba(${i % 5 ? edge : edge2},${(al * .5).toFixed(3)})`; g.lineWidth = 1.1;
+        const a = o.pts[0], b = o.pts[1]; g.beginPath();
+        g.moveTo(x + (a[0] * c - a[1] * n) * sc, y + (a[0] * n + a[1] * c) * sc); g.lineTo(x + (b[0] * c - b[1] * n) * sc, y + (b[0] * n + b[1] * c) * sc); g.stroke();
+      }
+    }
+  }
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let cap = 0, slow = 0, cnt = 0; // если телефон не тянет - сами опускаемся до 30 кадров
+  const step = (t) => {
+    raf = requestAnimationFrame(step); const dt = t - last; if (cap && dt < cap) return;
+    T += Math.min(.1, dt / 1000); last = t; draw();
+    if (!cap) { cnt++; if (dt > 24) slow++; if (cnt >= 90) { if (slow > 45) cap = 32; cnt = 0; slow = 0; } }
+  };
+  const start = () => { cancelAnimationFrame(raf); raf = 0; if (document.hidden) return; if (still()) { T = 3; draw(); return; } last = performance.now(); raf = requestAnimationFrame(step); };
+  addEventListener('resize', () => { size(); if (still()) draw(); });
+  document.addEventListener('visibilitychange', start);
+  if (inTg) tg.onEvent('themeChanged', () => { if (still()) draw(); });
+  start();
+})();
 const haptic = (type) => { try { tg.HapticFeedback.notificationOccurred(type); } catch (e) { /* нет вибро */ } };
 const tick = () => { try { tg.HapticFeedback.selectionChanged(); } catch (e) { /* нет вибро */ } };
 

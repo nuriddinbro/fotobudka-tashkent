@@ -4,7 +4,7 @@
 :root {
   --bg: #F1F0ED; --card: #FFFFFF; --text: #161616; --hint: #6B6B70;
   --accent: #1B1B1F; --on-accent: #F4F4F5; --link: #161616; --danger: #DC2626;
-  --line: #E1E0DB; --line-2: #CCCAC4; --field: #F1F0ED; --soft: #E8E7E3; --free: #1F8A4C;
+  --line: #E1E0DB; --line-2: #CCCAC4; --field: rgba(255, 255, 255, .62); --soft: #E8E7E3; --free: #1F8A4C;
   --head: "Unbounded", "Arial Black", system-ui, sans-serif;
   --body: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --ease: cubic-bezier(.3, .7, .3, 1);
@@ -13,7 +13,7 @@
 html.dark {
   --bg: #111113; --card: #1B1B1F; --text: #F2F2F3; --hint: #A1A1AA;
   --accent: #F2F2F3; --on-accent: #111113; --link: #F2F2F3; --danger: #F87171;
-  --line: #2A2A2F; --line-2: #3A3A40; --field: #151518; --soft: #26262B; --free: #4ADE80;
+  --line: #2A2A2F; --line-2: #3A3A40; --field: rgba(12, 12, 14, .5); --soft: #26262B; --free: #4ADE80;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -33,8 +33,11 @@ html.dark body::before { background: radial-gradient(520px 420px at 100% 0, rgba
               radial-gradient(520px 420px at 0 100%, rgba(70, 120, 255, .12), transparent 62%),
               radial-gradient(rgba(255, 255, 255, .085) 1px, transparent 1.5px) 0 0 / 22px 22px; }
 .card, .done__card { background: var(--cardt) !important; }   /* карточки полупрозрачные - виден фон, как на странице IT */
-:root { --cardt: rgba(255, 255, 255, .72); }
-html.dark { --cardt: rgba(27, 27, 31, .78); }
+:root { --cardt: rgba(255, 255, 255, .56); }
+html.dark { --cardt: rgba(22, 22, 24, .62); }
+html:not(.dark) .card, html:not(.dark) .done__card { border-color: #fff; }
+/* летающие осколки на заднем плане (canvas создает tg.js) */
+.shards { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; }
 .app { position: relative; max-width: 560px; margin: 0 auto; padding: 12px 12px calc(24px + env(safe-area-inset-bottom)); }
 
 /* ---------- Шапка: фото полосок + логотип ---------- */
@@ -113,7 +116,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: .5; }
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center / contain no-repeat; }
 .bcard input:checked ~ .bcard__img::before { opacity: 1; }
-.bcard input:checked ~ .bcard__img { border-color: var(--accent); transform: translateY(-2px); }
+.bcard input:checked ~ .bcard__img { border-color: var(--accent); }
 .bcard input:checked ~ .bcard__img::after { content: ""; position: absolute; right: 6px; top: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent);
   opacity: 0; transform: scale(.6); transition: opacity .2s ease, transform .25s var(--ease); }
 .bcard__img::before { content: ""; position: absolute; z-index: 1; right: 10px; top: 10px; width: 14px; height: 14px; background: var(--on-accent); opacity: 0; transition: opacity .2s ease;
